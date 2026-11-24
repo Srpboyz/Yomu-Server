@@ -1,26 +1,9 @@
 from __future__ import annotations
 
-from enum import StrEnum
+from http import HTTPMethod as Method
 from typing import Any, Self
 from urllib.parse import parse_qs, urlparse
 import json
-
-
-class Method(StrEnum):
-    GET = "GET"
-    POST = "POST"
-    PUT = "PUT"
-    DELETE = "DELETE"
-    PATCH = "PATCH"
-    HEAD = "HEAD"
-    OPTIONS = "OPTIONS"
-
-    @classmethod
-    def get_method(cls, method: str) -> Self | None:
-        try:
-            return cls(method.upper())
-        except ValueError:
-            return None
 
 
 class HttpRequest[T = dict[str, Any]]:
@@ -44,18 +27,17 @@ class HttpRequest[T = dict[str, Any]]:
 
     @classmethod
     def from_raw_data(cls, data: bytes) -> Self | None:
-        request = data.decode("iso-8859-1")
+        request = data.decode("utf-8")
         if not (lines := request.split("\r\n")):
             return None
         http_info = lines[0].split(" ")
 
-        method = Method.get_method(http_info[0])
-        if method is None:
+        if (method := Method(http_info[0])) is None:
             return None
 
         parsed_url_path = urlparse(http_info[1])
         path = parsed_url_path.path
-        query_params = parse_qs(parsed_url_path.query)
+        query_params = parse_qs(parsed_url_path.query, keep_blank_values=True)
         version = float(http_info[2].split("/")[1])
 
         headers = {}
