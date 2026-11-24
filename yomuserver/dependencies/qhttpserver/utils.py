@@ -1,36 +1,41 @@
 from logging import Logger
 from functools import wraps
 from typing import Callable
+from uuid import UUID
 import re
 
-MATCH = re.compile(r"<([a-zA-Z_]+):?([a-zA-Z]+)?>")
+MATCH = re.compile(r"<([a-zA-Z_]\w*)(?::([a-zA-Z]+))?>")
 TYPES = {
-    "int": (r"(\d+)", int),
-    "float": (r"(\d+\.\d+)", float),
-    "str": (r"([^/]+)", str),
-    "string": (r"([^/]+)", str),
+    "int": (r"-?[0-9]+", int),
+    "float": (r"-?[0-9]+(?:\.[0-9]+)?", float),
+    "str": (r"[^/]+", str),
+    "string": (r"[^/]+", str),
+    "slug": (r"[A-Za-z0-9_-]+", str),
+    "uuid": (r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}", UUID),
+    "path": (r".+", str),
 }
 
 
 def check_regex(path: str) -> tuple[bool, str, dict]:
-    params = {}
-    new_path = path
+    path = path.rstrip("/")
+    params: dict[str, Callable] = {}
+    pattern, pos = "", 0
 
-    offset = 0
     for m in MATCH.finditer(path):
         name, group_type = m.groups()
-        pattern, cls = TYPES.get(group_type, (r"([^/]+)", str))
-        params[name] = cls
+        group_type = group_type or "str"
+        if group_type not in TYPES:
+            raise ValueError(f"Unknown path parameter type {group_type!r} in {path!r}")
+        if name in params:
+            raise ValueError(f"Duplicate path parameter {name!r} in {path!r}")
 
-        start, end = m.start(), m.end()
-        new_path = new_path[: start + offset] + pattern + new_path[end + offset :]
+        regex, converter = TYPES[group_type]
+        pattern += re.escape(path[pos : m.start()]) + f"(?P<{name}>{regex})"
+        params[name] = converter
+        pos = m.end()
 
-        offset += len(pattern) - len(path[start:end])
-
-    new_path += r"?" if new_path.endswith("/") else "/?"
-    new_path = f"^{new_path}$"
-
-    return bool(params), new_path, params
+    pattern += re.escape(path[pos:])
+    return bool(params), rf"^{pattern}/?\Z", params
 
 
 def pyqtSlot(logger: Logger | None = None):
