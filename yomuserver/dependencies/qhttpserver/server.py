@@ -148,7 +148,7 @@ class QHttpServer(QObject):
         self, address: str, port: int, method: Method, path: str, status: StatusCode
     ) -> None:
         self.logger.info(
-            f"{address}:{port} - {method} {path} HTTP/1.1 {status} {status.to_str()}"
+            f"{address}:{port} - {method} {path} HTTP/1.1 {status} {status.phrase}"
         )
 
     @pyqtSlot(getLogger(__name__))
