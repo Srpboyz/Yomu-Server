@@ -18,7 +18,7 @@ from qhttpserver import (
     StatusCode,
 )
 
-from .utils import convert_manga_to_json, convert_chapter_to_json
+from .utils import convert_manga_to_json, convert_chapter_to_json, get_manga_by_id
 
 if TYPE_CHECKING:
     from yomu.core.models import Manga
@@ -43,7 +43,7 @@ class MangaHandler(RouteHandler):
     def get_manga(self, request: HttpRequest):
         manga_id = request.path_params["id"]
 
-        manga = self.sql.get_manga_by_id(manga_id)
+        manga = get_manga_by_id(self.sql, manga_id)
         if manga is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
@@ -53,7 +53,7 @@ class MangaHandler(RouteHandler):
     def get_chapters(self, request: HttpRequest):
         manga_id = request.path_params["id"]
 
-        manga = self.sql.get_manga_by_id(manga_id)
+        manga = get_manga_by_id(self.sql, manga_id)
         if manga is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
@@ -67,7 +67,7 @@ class MangaHandler(RouteHandler):
 
     @post("/<id:int>/update")
     def update_manga(self, request: HttpRequest):
-        manga = self.sql.get_manga_by_id(request.path_params["id"])
+        manga = get_manga_by_id(self.sql, request.path_params["id"])
         if manga is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
@@ -81,7 +81,7 @@ class MangaHandler(RouteHandler):
 
     @get("/<id:int>/thumbnail")
     def load_thumbnail(self, request: HttpRequest):
-        manga = self.sql.get_manga_by_id(request.path_params["id"])
+        manga = get_manga_by_id(self.sql, request.path_params["id"])
         if manga is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 

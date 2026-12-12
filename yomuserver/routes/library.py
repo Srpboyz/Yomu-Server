@@ -12,7 +12,7 @@ from qhttpserver import (
     delete,
 )
 
-from .utils import convert_manga_to_json
+from .utils import convert_manga_to_json, get_manga_by_id
 
 if TYPE_CHECKING:
     from yomu.core.sql import Sql
@@ -34,7 +34,7 @@ class LibraryHandler(RouteHandler):
     def add_manga_to_library(self, request: HttpRequest):
         manga_id = request.path_params["id"]
 
-        manga = self.sql.get_manga_by_id(manga_id)
+        manga = get_manga_by_id(self.sql, manga_id)
         if manga is None:
             return HttpResponse(StatusCode.NOT_FOUND)
 
@@ -46,7 +46,7 @@ class LibraryHandler(RouteHandler):
     def remove_manga_from_library(self, request: HttpRequest):
         manga_id = request.path_params["id"]
 
-        manga = self.sql.get_manga_by_id(manga_id)
+        manga = get_manga_by_id(self.sql, manga_id)
         if manga is None:
             return HttpResponse(StatusCode.NOT_FOUND)
 

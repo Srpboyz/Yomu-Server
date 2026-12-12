@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from qhttpserver import (
@@ -12,7 +10,7 @@ from qhttpserver import (
     delete,
 )
 
-from .utils import convert_category_to_json, convert_manga_to_json
+from .utils import convert_category_to_json, convert_manga_to_json, get_manga_by_id
 
 if TYPE_CHECKING:
     from yomu.core.sql import Sql
@@ -79,7 +77,7 @@ class CategoryHandler(RouteHandler):
         else:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
-        manga = self.sql.get_manga_by_id(params.get("manga_id"))
+        manga = get_manga_by_id(self.sql, params.get("manga_id"))
         if manga is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
         if not manga.library:
@@ -100,7 +98,7 @@ class CategoryHandler(RouteHandler):
         else:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
-        manga = self.sql.get_manga_by_id(params.get("manga_id"))
+        manga = get_manga_by_id(self.sql, params.get("manga_id"))
         if manga is None:
             return HttpResponse(StatusCode.NOT_FOUND)
         if not manga.library:

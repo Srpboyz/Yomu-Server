@@ -20,7 +20,7 @@ from qhttpserver import (
     StatusCode,
 )
 
-from .utils import convert_chapter_to_json
+from .utils import convert_chapter_to_json, get_chapter_by_id
 
 if TYPE_CHECKING:
     from yomu.core.models import Chapter
@@ -47,7 +47,7 @@ class ChapterHandler(RouteHandler):
         )
 
     def mark_read_status(self, id: int, read: bool) -> bool:
-        chapter = self.sql.get_chapter_by_id(id)
+        chapter = get_chapter_by_id(self.sql, id)
         if chapter is None:
             return False
 
@@ -56,7 +56,7 @@ class ChapterHandler(RouteHandler):
 
     @get("/<id:int>")
     def get_chapter(self, request: HttpRequest):
-        chapter = self.sql.get_chapter_by_id(request.path_params["id"])
+        chapter = get_chapter_by_id(self.sql, request.path_params["id"])
         if chapter is None:
             return HttpResponse(status=StatusCode.INTERNAL_SERVER_ERROR)
         return HttpResponse(json=convert_chapter_to_json(chapter))
@@ -77,7 +77,7 @@ class ChapterHandler(RouteHandler):
 
     @get("/<id:int>/pages")
     def get_chapter_pages(self, request: HttpRequest):
-        chapter = self.sql.get_chapter_by_id(request.path_params["id"])
+        chapter = get_chapter_by_id(self.sql, request.path_params["id"])
         if chapter is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 
@@ -119,7 +119,7 @@ class ChapterHandler(RouteHandler):
 
     @get("/<id:int>/page/<index:int>")
     def load_images(self, request: HttpRequest):
-        chapter = self.sql.get_chapter_by_id(request.path_params["id"])
+        chapter = get_chapter_by_id(self.sql, request.path_params["id"])
         if chapter is None:
             return HttpResponse(status=StatusCode.NOT_FOUND)
 

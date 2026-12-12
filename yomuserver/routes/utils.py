@@ -1,10 +1,13 @@
-from __future__ import annotations
-
+from datetime import datetime
 from typing import TYPE_CHECKING, TypedDict
+import logging
 
+from yomu.core.sql import Sql
+from yomu.core.models import Category, Chapter, Manga, Source
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
-    from yomu.core.models import Category, Chapter, Manga, Source
 
     class RateLimitDict(TypedDict):
         rate: int
@@ -107,3 +110,72 @@ def convert_chapter_to_json(chapter: Chapter) -> ChapterDict:
         "read": chapter.read,
         "url": chapter.url,
     }
+
+
+def get_manga_by_id(sql: Sql, id: int) -> Manga | None:
+    query = sql.create_query()
+    query.prepare("SELECT * FROM mangas WHERE id = :id")
+    query.bindValue(":id", id)
+    if query.exec() and query.first():
+        source = sql.app.source_manager.get_source(query.value("source"))
+        return Manga(
+            id=query.value("id"),
+            source=source,
+            title=query.value("title"),
+            description=query.value("description"),
+            author=query.value("author"),
+            artist=query.value("artist"),
+            thumbnail=query.value("thumbnail"),
+            url=query.value("url"),
+            library=query.value("library"),
+            initialized=bool(query.value("initialized")),
+        )
+
+    return None
+
+
+def get_chapter_by_id(sql: Sql, chapter_id: int) -> Chapter | None:
+    query = sql.create_query()
+    query.prepare(
+        "SELECT * FROM chapters INNER JOIN mangas ON mangas.id = chapters.manga_id WHERE chapters.id = :chapter_id;"
+    )
+    query.bindValue(":chapter_id", chapter_id)
+
+    if not query.exec():
+        return logger.error(
+            f"Failed to get chapter with id {chapter_id} - {query.lastError().text()}"
+        )
+
+    if not query.first():
+        return None
+
+    source = sql.app.source_manager.get_source(query.value("mangas.source"))
+    if source is None:
+        return None
+
+    manga = Manga(
+        id=query.value("mangas.id"),
+        source=source,
+        title=query.value("mangas.title"),
+        description=query.value("mangas.description"),
+        author=query.value("mangas.author"),
+        artist=query.value("mangas.artist"),
+        thumbnail=query.value("mangas.thumbnail"),
+        url=query.value("mangas.url"),
+        library=bool(query.value("mangas.library")),
+        initialized=bool(query.value("mangas.initialized")),
+    )
+
+    uploaded = query.value("chapters.uploaded")
+    uploaded = datetime.fromtimestamp(uploaded) if uploaded != -1 else None
+
+    return Chapter(
+        id=query.value("chapters.id"),
+        number=query.value("chapters.number"),
+        manga=manga,
+        title=query.value("chapters.title"),
+        uploaded=uploaded,
+        url=query.value("chapters.url"),
+        downloaded=bool(query.value("chapters.downloaded")),
+        read=bool(query.value("chapters.read")),
+    )
