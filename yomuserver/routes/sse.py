@@ -27,6 +27,8 @@ class MessageType(StrEnum):
     CATEGORY_MANGA_ADDED = "CATEGORY_MANGA_ADDED"
     CATEGORY_MANGA_REMOVED = "CATEGORY_MANGA_REMOVED"
 
+    MANGA_HISTORY_UPDATED = "MANGA_HISTORY_UPDATED"
+
 
 class YomuEventHandler(SSEResponse):
     def __init__(self, app: YomuApp):
@@ -43,6 +45,8 @@ class YomuEventHandler(SSEResponse):
         app.category_deleted.connect(self.handle_category_deleted)
         app.category_manga_added.connect(self.handle_category_manga_added)
         app.category_manga_removed.connect(self.handle_category_manga_removed)
+
+        app.history_updated.connect(self.handle_manga_history_updated)
 
     def handle_source_filters_update(self, source: Source, filters: dict) -> None:
         self.send_message(
@@ -97,6 +101,20 @@ class YomuEventHandler(SSEResponse):
         self.send_message(
             MessageType.CATEGORY_MANGA_REMOVED,
             {"category_id": category.id, "manga_id": manga.id},
+        )
+
+    def handle_manga_history_updated(self, manga: Manga) -> None:
+        self.send_message(
+            MessageType.MANGA_HISTORY_UPDATED,
+            {
+                "id": manga.id,
+                "title": manga.title,
+                "description": manga.description,
+                "author": manga.author,
+                "artist": manga.artist,
+                "thumbnail": manga.thumbnail,
+                "initialized": manga.initialized,
+            },
         )
 
     def send_message(self, message_type: MessageType, data: dict) -> None:

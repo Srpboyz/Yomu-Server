@@ -25,6 +25,7 @@ class HttpServer(QObject):
         # API Routes
         self._server.add_route_handler(LibraryHandler(app.sql))
         self._server.add_route_handler(CategoryHandler(app.sql))
+        self._server.add_route_handler(HistoryHandler(app.sql))
         self._server.add_route_handler(
             SourceHandler(app.network, app.source_manager, app.sql)
         )
