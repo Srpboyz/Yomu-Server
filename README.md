@@ -15,4 +15,4 @@
 
 ## Usage
 
-This extension comes with a built in webui. This can be accessed on `http://localhost:port`, `http://local-ip:port`, `http://public-ip:port` (if port forwarded on your router). Default port is 6969. Android users can also use [Yomu-React-Native](https://github.com/Srpboyz/Yomu-React-Native) for a better mobile experience.
+This extension has an optional web ui. Please refer to [Yomu-React](https://github.com/Srpboyz/Yomu-React) on how to setup as its no longer included by default. This can be accessed on `http://localhost:port`, `http://local-ip:port`, `http://public-ip:port` (if port forwarded on your router). Default port is 6969. Android users can also use [Yomu-React-Native](https://github.com/Srpboyz/Yomu-React-Native) for a better mobile experience.
